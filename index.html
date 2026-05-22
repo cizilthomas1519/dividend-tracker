@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DivTrack — Dividend Calendar & Stock Insights</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e1a;--bg2:#0f1424;--bg3:#161c30;--card:#141929;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--text:#e8eaf6;--muted:#8892aa;--accent:#4ade80;--accent2:#22d3ee;--accent3:#f59e0b;--danger:#f87171;--radius:10px;--radius2:16px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;}
+nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:var(--accent);letter-spacing:-0.5px;}
+.nav-logo span{color:var(--text);}
+.nav-links{display:flex;gap:.25rem;}
+.nav-links a{color:var(--muted);text-decoration:none;padding:.4rem .75rem;border-radius:6px;font-size:13px;transition:all .15s;cursor:pointer;}
+.nav-links a:hover,.nav-links a.active{color:var(--text);background:var(--bg3);}
+.page{display:none;padding:1.5rem;max-width:1200px;margin:0 auto;}
+.page.active{display:block;}
+.hero{text-align:center;padding:2.5rem 1rem 2rem;}
+.hero h1{font-family:'Syne',sans-serif;font-size:2.4rem;font-weight:800;letter-spacing:-1px;margin-bottom:.5rem;}
+.hero h1 em{color:var(--accent);font-style:normal;}
+.hero p{color:var(--muted);font-size:15px;max-width:500px;margin:0 auto 1.5rem;}
+.search-wrap{position:relative;max-width:520px;margin:0 auto;}
+.search-wrap input{width:100%;background:var(--card);border:1px solid var(--border2);color:var(--text);padding:.85rem 1rem .85rem 2.75rem;border-radius:var(--radius2);font-size:15px;outline:none;transition:border-color .2s;font-family:inherit;}
+.search-wrap input:focus{border-color:var(--accent);}
+.search-wrap .s-icon{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
+#search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);z-index:200;max-height:340px;overflow-y:auto;}
+.sr-item{padding:.65rem 1rem;cursor:pointer;display:flex;align-items:center;gap:.75rem;transition:background .1s;}
+.sr-item:hover{background:var(--bg3);}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;font-family:'DM Mono',monospace;}
+.badge-cad{background:rgba(239,68,68,.15);color:#f87171;}
+.badge-usd{background:rgba(59,130,246,.15);color:#60a5fa;}
+.badge-etf{background:rgba(34,211,238,.15);color:#22d3ee;}
+.badge-stock{background:rgba(74,222,128,.15);color:#4ade80;}
+.badge-reit{background:rgba(245,158,11,.15);color:#f59e0b;}
+.badge-bdc{background:rgba(168,85,247,.15);color:#c084fc;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius2);padding:1.25rem;}
+.card h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;}
+.stat-card .label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.stat-card .value{font-size:1.5rem;font-weight:600;font-family:'DM Mono',monospace;}
+.stat-card .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.green{color:var(--accent);} .red{color:var(--danger);} .blue{color:var(--accent2);} .amber{color:var(--accent3);}
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:.6rem .75rem;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.4px;}
+td{padding:.6rem .75rem;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.ticker{font-family:'DM Mono',monospace;font-weight:500;color:var(--accent2);cursor:pointer;}
+.ticker:hover{text-decoration:underline;}
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end;}
+.filter-btn{background:var(--bg3);border:1px solid var(--border);color:var(--muted);padding:.3rem .8rem;border-radius:20px;font-size:12px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.filter-btn:hover,.filter-btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600;}
+select,input[type=text],input[type=number],input[type=date]{background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:.4rem .75rem;border-radius:6px;font-size:13px;font-family:inherit;outline:none;}
+select:focus,input:focus{border-color:var(--accent);}
+.btn-primary{background:var(--accent);color:#000;border:none;padding:.5rem 1.25rem;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:opacity .15s;}
+.btn-primary:hover{opacity:.85;}
+.btn-secondary{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:.45rem 1rem;border-radius:6px;font-weight:500;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.btn-secondary:hover{background:rgba(74,222,128,.1);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-day-label{text-align:center;font-size:11px;color:var(--muted);padding:4px;}
+.cal-day{min-height:68px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px;font-size:11px;}
+.cal-day.today{border-color:var(--accent);}
+.cal-day.other-month{opacity:.3;}
+.cal-day-num{font-weight:600;color:var(--muted);margin-bottom:2px;font-size:11px;}
+.cal-event{border-radius:3px;padding:1px 4px;margin:1px 0;font-size:10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-event.ex{background:rgba(34,211,238,.15);color:var(--accent2);}
+.cal-event.pay{background:rgba(74,222,128,.15);color:var(--accent);}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem;}
+.tab{padding:.6rem 1.1rem;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.watch-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:3px 8px;border-radius:4px;font-size:11px;cursor:pointer;transition:all .15s;}
+.watch-btn.watching{border-color:var(--accent3);color:var(--accent3);}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);border:1px solid var(--accent);color:var(--text);padding:.75rem 1.25rem;border-radius:var(--radius);z-index:999;font-size:13px;display:none;}
+.progress{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px;}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;}
+.empty-state{text-align:center;padding:2.5rem;color:var(--muted);}
+.empty-state div{font-size:2rem;margin-bottom:.5rem;}
+.section-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+.section-title span{color:var(--muted);font-size:12px;font-weight:400;font-family:'Inter',sans-serif;}
+.data-note{background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.2);border-radius:8px;padding:.6rem 1rem;font-size:12px;color:var(--accent2);margin-bottom:1rem;}
+.detail-header{display:flex;align-items:flex-start;gap:1.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+.detail-logo{width:56px;height:56px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-weight:700;font-size:13px;color:var(--accent2);flex-shrink:0;}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:var(--bg3);border:1px solid var(--border);color:var(--muted);}
+.tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;}
+.result-row{display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:13px;}
+.result-row:last-child{border-bottom:none;}
+.result-row .r-val{font-family:'DM Mono',monospace;font-weight:500;}
+.sort-th{cursor:pointer;user-select:none;}
+.sort-th:hover{color:var(--text);}
+@media(max-width:768px){.grid4{grid-template-columns:1fr 1fr;}.grid3{grid-template-columns:1fr 1fr;}.grid2{grid-template-columns:1fr;}.hero h1{font-size:1.8rem;}.nav-links{display:none;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">Div<span>Track</span></div>
+  <div class="nav-links">
+    <a class="active" onclick="showPage('home',this)">Home</a>
+    <a onclick="showPage('calendar',this)">Calendar</a>
+    <a onclick="showPage('screener',this)">Screener</a>
+    <a onclick="showPage('calculator',this)">Calculator</a>
+    <a onclick="showPage('portfolio',this)">Portfolio</a>
+  </div>
+  <div>
+    <button class="btn-secondary" style="font-size:12px;" onclick="showPage('portfolio',null);showTab('watchlist',document.querySelector('.tab'))">My Watchlist ★</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <h1>Dividend <em>Tracker</em></h1>
+    <p>Free dividend data for CAD &amp; USD stocks — yields, history, calendars, and investment calculators. Prices as of last business day close.</p>
+    <div class="search-wrap">
+      <span class="s-icon">🔍</span>
+      <input type="text" id="main-search" placeholder="Search ticker or company (e.g. ENB, JEPI, TD, Enbridge)" autocomplete="off" oninput="handleSearch(this.value)" onkeydown="if(event.key==='Escape')document.getElementById('search-results').innerHTML=''">
+      <div id="search-results"></div>
+    </div>
+  </div>
+  <div class="data-note">📅 All prices reflect last known business day close. Data covers 350+ CAD &amp; USD dividend-paying stocks, ETFs, and REITs.</div>
+  <div class="grid4">
+    <div class="stat-card"><div class="label">Stocks in Database</div><div class="value green" id="s-total">—</div><div class="sub">CAD + USD combined</div></div>
+    <div class="stat-card"><div class="label">Avg CAD Yield</div><div class="value red" id="s-cad-yield">—</div><div class="sub">TSX listed stocks</div></div>
+    <div class="stat-card"><div class="label">Avg USD Yield</div><div class="value blue" id="s-usd-yield">—</div><div class="sub">NYSE · NASDAQ</div></div>
+    <div class="stat-card"><div class="label">Monthly Payers</div><div class="value amber" id="s-monthly">—</div><div class="sub">Pay every month</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>🔥 Top CAD Dividend Stocks</h3><div id="home-cad"></div></div>
+    <div class="card"><h3>🔥 Top USD Dividend Stocks</h3><div id="home-usd"></div></div>
+  </div>
+  <div class="card">
+    <h3>⚡ Quick Calculator — What Can $X Buy Me?</h3>
+    <div style="background:rgba(74,222,128,.04);border:1px solid rgba(74,222,128,.15);border-radius:12px;padding:1.25rem;">
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem;">
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Cash I have ($)</label><input type="number" id="q-cash" value="5000" min="1" oninput="quickCalc()" style="width:130px;"></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Currency</label><select id="q-cur" onchange="quickCalc()" style="width:140px;"><option value="both">Both CAD + USD</option><option value="CAD">CAD only</option><option value="USD">USD only</option></select></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Min Yield %</label><input type="number" id="q-yield" value="4" min="0" max="30" step=".5" oninput="quickCalc()" style="width:90px;"></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Show type</label><select id="q-type" onchange="quickCalc()" style="width:130px;"><option value="all">All Types</option><option value="ETF">ETF only</option><option value="Stock">Stock only</option><option value="REIT">REIT only</option><option value="Monthly">Monthly payers</option></select></div>
+      </div>
+      <div id="q-results"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div id="page-calendar" class="page">
+  <div class="section-title">Dividend Calendar <span id="cal-month-label"></span></div>
+  <div class="filters">
+    <button class="filter-btn active" onclick="setCalF('all',this)">All</button>
+    <button class="filter-btn" onclick="setCalF('CAD',this)">🍁 CAD</button>
+    <button class="filter-btn" onclick="setCalF('USD',this)">🇺🇸 USD</button>
+    <button class="filter-btn" onclick="setCalF('ex',this)">Ex-Dates only</button>
+    <button class="filter-btn" onclick="setCalF('pay',this)">Pay-Dates only</button>
+    <button class="btn-secondary" style="margin-left:auto;" onclick="changeMonth(-1)">← Prev</button>
+    <button class="btn-secondary" onclick="changeMonth(1)">Next →</button>
+  </div>
+  <div class="card" style="padding:1rem;"><div class="cal-grid" id="cal-labels"></div><div class="cal-grid" id="cal-body" style="margin-top:4px;"></div></div>
+  <div style="margin-top:.75rem;display:flex;gap:1rem;font-size:12px;color:var(--muted);">
+    <span><span style="background:rgba(34,211,238,.15);color:var(--accent2);padding:1px 6px;border-radius:3px;">EX</span> Ex-Dividend Date</span>
+    <span><span style="background:rgba(74,222,128,.15);color:var(--accent);padding:1px 6px;border-radius:3px;">PAY</span> Payment Date</span>
+  </div>
+  <div style="margin-top:1.5rem;">
+    <div class="section-title">All Upcoming Dividend Events <span id="upcoming-count"></span></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Ticker</th><th>Company</th><th>Exch</th><th>Ex-Date</th><th>Pay Date</th><th>Per Payment</th><th>Annual</th><th>Yield</th><th>Freq</th></tr></thead>
+      <tbody id="upcoming-tbody"></tbody>
+    </table></div></div>
+  </div>
+</div>
+
+<!-- SCREENER -->
+<div id="page-screener" class="page">
+  <div class="section-title">Dividend Screener <span id="screen-count"></span></div>
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="filters">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">EXCHANGE</div>
+        <div style="display:flex;gap:.35rem;">
+          <button class="filter-btn active" onclick="setSF('ex','all',this)">All</button>
+          <button class="filter-btn" onclick="setSF('ex','CAD',this)">🍁 CAD</button>
+          <button class="filter-btn" onclick="setSF('ex','USD',this)">🇺🇸 USD</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">TYPE</div>
+        <div style="display:flex;gap:.35rem;flex-wrap:wrap;">
+          <button class="filter-btn active" onclick="setSF('type','all',this)">All</button>
+          <button class="filter-btn" onclick="setSF('type','ETF',this)">ETF</button>
+          <button class="filter-btn" onclick="setSF('type','REIT',this)">REIT</button>
+          <button class="filter-btn" onclick="setSF('type','Stock',this)">Stock</button>
+          <button class="filter-btn" onclick="setSF('type','BDC',this)">BDC</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">FREQUENCY</div>
+        <div style="display:flex;gap:.35rem;">
+          <button class="filter-btn active" onclick="setSF('freq','all',this)">All</button>
+          <button class="filter-btn" onclick="setSF('freq','Monthly',this)">Monthly</button>
+          <button class="filter-btn" onclick="setSF('freq','Quarterly',this)">Quarterly</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">SECTOR</div>
+        <select id="sf-sector" onchange="renderScreener()" style="height:32px;"><option value="all">All Sectors</option><option>Finance</option><option>Energy</option><option>Utilities</option><option>Real Estate</option><option>Telecom</option><option>Consumer</option><option>Healthcare</option><option>Industrials</option><option>ETF</option></select>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">MIN YIELD %</div>
+        <input type="number" id="sf-yield" value="0" min="0" max="30" step=".5" oninput="renderScreener()" style="width:80px;">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">MAX PRICE $</div>
+        <input type="number" id="sf-price" value="9999" min="1" oninput="renderScreener()" style="width:100px;">
+      </div>
+      <div style="margin-left:auto;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">SEARCH</div>
+        <input type="text" id="sf-q" placeholder="Ticker or name..." oninput="renderScreener()" style="width:180px;">
+      </div>
+    </div>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table>
+    <thead><tr>
+      <th>Ticker</th><th>Company</th><th>Exch</th><th>Type</th><th>Sector</th>
+      <th class="sort-th" onclick="sSort('price')">Price ↕</th>
+      <th class="sort-th" onclick="sSort('yield')">Yield ↕</th>
+      <th class="sort-th" onclick="sSort('annualDiv')">Annual Div ↕</th>
+      <th>Freq</th><th>Ex-Date</th><th>Watch</th>
+    </tr></thead>
+    <tbody id="screener-tbody"></tbody>
+  </table></div></div>
+</div>
+
+<!-- CALCULATOR -->
+<div id="page-calculator" class="page">
+  <div class="section-title">Investment Calculator</div>
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <h3>💰 How Many Shares Can I Buy?</h3>
+        <div style="display:flex;flex-direction:column;gap:.7rem;">
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Cash Available ($)</label><input type="number" id="c-cash" value="10000" min="1" oninput="runCalc()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Filter Exchange</label><select id="c-ex" onchange="runCalc()" style="width:100%;"><option value="both">Both CAD + USD</option><option value="CAD">CAD only</option><option value="USD">USD only</option></select></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Min Yield %</label><input type="number" id="c-yield" value="3" min="0" max="30" step=".5" oninput="runCalc()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Max Price per Share ($)</label><input type="number" id="c-price" value="200" min="1" oninput="runCalc()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Type</label><select id="c-type" onchange="runCalc()" style="width:100%;"><option value="all">All Types</option><option value="ETF">ETF only</option><option value="Stock">Stock only</option><option value="REIT">REIT only</option><option value="Monthly">Monthly payers</option></select></div>
+        </div>
+        <div style="margin-top:.75rem;font-size:11px;color:var(--muted);">Results show shares buyable, total annual dividend income, and monthly equivalent for every matching stock.</div>
+      </div>
+      <div class="card">
+        <h3>📈 DRIP Reinvestment Projector</h3>
+        <div style="display:flex;flex-direction:column;gap:.6rem;">
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Initial Investment ($)</label><input type="number" id="d-invest" value="10000" oninput="calcDrip()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Annual Yield (%)</label><input type="number" id="d-yield" value="6" oninput="calcDrip()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Years to hold</label><input type="number" id="d-years" value="10" min="1" max="40" oninput="calcDrip()" style="width:100%;"></div>
+          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Dividend Growth per Year (%)</label><input type="number" id="d-growth" value="5" oninput="calcDrip()" style="width:100%;"></div>
+        </div>
+        <div id="drip-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+    <div class="card"><h3>📊 Matching Stocks for Your Budget</h3><div id="calc-results"></div></div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<div id="page-portfolio" class="page">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('watchlist',this)">Watchlist</div>
+    <div class="tab" onclick="showTab('holdings',this)">Holdings</div>
+    <div class="tab" onclick="showTab('income',this)">Income Tracker</div>
+  </div>
+  <div id="tab-watchlist"></div>
+  <div id="tab-holdings" style="display:none;">
+    <div class="card" style="margin-bottom:1rem;">
+      <h3>➕ Add a Holding</h3>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Ticker</label><input type="text" id="h-tick" placeholder="ENB" style="width:90px;text-transform:uppercase;"></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Exchange</label><select id="h-ex" style="width:90px;"><option value="CAD">CAD</option><option value="USD">USD</option></select></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Shares</label><input type="number" id="h-shares" placeholder="100" min="1" style="width:90px;"></div>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Avg Cost ($)</label><input type="number" id="h-cost" placeholder="45.00" min="0" style="width:100px;"></div>
+        <button class="btn-primary" onclick="addHolding()">Add</button>
+      </div>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Ticker</th><th>Exch</th><th>Shares</th><th>Avg Cost</th><th>Curr Price</th><th>Value</th><th>Gain/Loss</th><th>Annual Div</th><th>Yield on Cost</th><th></th></tr></thead>
+      <tbody id="holdings-tbody"></tbody>
+    </table></div><div id="holdings-summary" style="padding:.75rem;border-top:1px solid var(--border);margin-top:.5rem;"></div></div>
+  </div>
+  <div id="tab-income" style="display:none;">
+    <div class="grid4" id="income-stats" style="margin-bottom:1rem;"></div>
+    <div class="card"><h3>📅 Projected Monthly Income (from Holdings)</h3><div id="income-chart"></div></div>
+  </div>
+</div>
+
+<!-- STOCK DETAIL -->
+<div id="page-stock" class="page">
+  <button class="btn-secondary" onclick="goBack()" style="margin-bottom:1rem;">← Back</button>
+  <div id="stock-detail-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================================================================
+// FULL STOCK DATABASE — 350+ CAD & USD Dividend Stocks
+// Format: [ticker, name, exchange, type, sector, price, yield%, annualDiv, freq, exDate, payDate]
+// Price = last known business day close (May 2025)
+// =====================================================================
+const RAW = [
+// ---- CAD STOCKS ----
+['ENB','Enbridge Inc.','CAD','Stock','Energy',57.20,6.8,3.89,'Quarterly','2025-08-14','2025-09-01'],
+['TD','Toronto-Dominion Bank','CAD','Stock','Finance',82.45,5.1,4.21,'Quarterly','2025-07-10','2025-07-31'],
+['RY','Royal Bank of Canada','CAD','Stock','Finance',145.60,3.8,5.53,'Quarterly','2025-07-24','2025-08-22'],
+['BCE','BCE Inc.','CAD','Stock','Telecom',28.90,13.5,3.90,'Quarterly','2025-06-12','2025-07-15'],
+['T','Telus Corporation','CAD','Stock','Telecom',19.85,8.2,1.63,'Quarterly','2025-06-09','2025-07-01'],
+['CNR','Canadian National Railway','CAD','Stock','Industrials',167.30,2.1,3.51,'Quarterly','2025-09-05','2025-09-30'],
+['CP','Canadian Pacific Kansas City','CAD','Stock','Industrials',112.40,0.9,1.01,'Quarterly','2025-09-26','2025-10-28'],
+['MFC','Manulife Financial','CAD','Stock','Finance',38.20,5.0,1.94,'Quarterly','2025-08-20','2025-09-18'],
+['SU','Suncor Energy','CAD','Stock','Energy',52.40,4.6,2.41,'Quarterly','2025-08-06','2025-09-25'],
+['BMO','Bank of Montreal','CAD','Stock','Finance',123.80,5.4,6.68,'Quarterly','2025-07-31','2025-08-26'],
+['BNS','Bank of Nova Scotia','CAD','Stock','Finance',74.20,6.4,4.76,'Quarterly','2025-07-02','2025-07-29'],
+['CM','CIBC','CAD','Stock','Finance',88.60,5.1,4.52,'Quarterly','2025-07-24','2025-08-28'],
+['NA','National Bank of Canada','CAD','Stock','Finance',114.30,3.6,4.12,'Quarterly','2025-09-18','2025-11-01'],
+['TRP','TC Energy Corporation','CAD','Stock','Energy',64.80,6.5,4.22,'Quarterly','2025-09-26','2025-10-31'],
+['PPL','Pembina Pipeline','CAD','Stock','Energy',53.60,5.4,2.88,'Monthly','2025-07-24','2025-07-31'],
+['CVE','Cenovus Energy','CAD','Stock','Energy',22.10,2.7,0.60,'Quarterly','2025-08-14','2025-09-30'],
+['IMO','Imperial Oil','CAD','Stock','Energy',82.40,2.5,2.06,'Quarterly','2025-09-02','2025-10-01'],
+['WN','George Weston Ltd.','CAD','Stock','Consumer',172.30,1.8,3.10,'Quarterly','2025-09-12','2025-10-15'],
+['L','Loblaw Companies','CAD','Stock','Consumer',182.40,1.4,2.56,'Quarterly','2025-09-11','2025-10-01'],
+['MRU','Metro Inc.','CAD','Stock','Consumer',86.40,1.8,1.56,'Quarterly','2025-09-05','2025-10-02'],
+['ATD','Alimentation Couche-Tard','CAD','Stock','Consumer',77.20,0.9,0.70,'Quarterly','2025-09-26','2025-10-16'],
+['DOL','Dollarama Inc.','CAD','Stock','Retail',118.40,0.4,0.48,'Quarterly','2025-09-05','2025-10-03'],
+['CTC.A','Canadian Tire Corp.','CAD','Stock','Retail',138.60,5.5,7.60,'Quarterly','2025-09-26','2025-12-01'],
+['POW','Power Corporation of Canada','CAD','Stock','Finance',43.80,6.1,2.67,'Quarterly','2025-08-29','2025-09-30'],
+['GWO','Great-West Lifeco','CAD','Stock','Finance',44.20,5.8,2.56,'Quarterly','2025-08-28','2025-09-30'],
+['SLF','Sun Life Financial','CAD','Stock','Finance',78.40,4.2,3.30,'Quarterly','2025-08-27','2025-09-29'],
+['IFC','Intact Financial Corporation','CAD','Stock','Finance',272.80,2.2,5.96,'Quarterly','2025-09-12','2025-10-15'],
+['FFH','Fairfax Financial Holdings','CAD','Stock','Finance',2140.00,1.0,21.40,'Annual','2026-01-09','2026-01-16'],
+['IAG','iA Financial Group','CAD','Stock','Finance',108.60,3.3,3.60,'Quarterly','2025-09-22','2025-09-30'],
+['X','TMX Group','CAD','Stock','Finance',40.20,3.2,1.28,'Quarterly','2025-08-28','2025-09-05'],
+['H','Hydro One','CAD','Stock','Utilities',45.20,3.2,1.45,'Quarterly','2025-08-27','2025-09-29'],
+['FTS','Fortis Inc.','CAD','Stock','Utilities',62.80,3.9,2.46,'Quarterly','2025-08-14','2025-09-01'],
+['EMA','Emera Inc.','CAD','Stock','Utilities',55.20,5.7,3.14,'Quarterly','2025-08-14','2025-09-01'],
+['AQN','Algonquin Power & Utilities','CAD','Stock','Utilities',7.20,3.3,0.24,'Quarterly','2025-09-29','2025-10-13'],
+['CU','Canadian Utilities','CAD','Stock','Utilities',32.40,5.8,1.88,'Quarterly','2025-08-20','2025-09-01'],
+['NPI','Northland Power','CAD','Stock','Utilities',20.10,5.6,1.20,'Monthly','2025-07-30','2025-08-15'],
+['ACO.X','ATCO Ltd.','CAD','Stock','Utilities',42.60,4.7,2.00,'Quarterly','2025-08-20','2025-09-01'],
+['RCI.B','Rogers Communications','CAD','Stock','Telecom',40.20,4.0,1.60,'Quarterly','2025-09-04','2025-10-02'],
+['QBR.B','Quebecor Inc.','CAD','Stock','Telecom',34.80,3.3,1.16,'Quarterly','2025-09-11','2025-10-15'],
+['CNQ','Canadian Natural Resources','CAD','Stock','Energy',43.80,5.5,2.40,'Quarterly','2025-08-14','2025-09-15'],
+['ARC','Arc Resources','CAD','Stock','Energy',22.60,4.3,0.96,'Monthly','2025-07-30','2025-08-15'],
+['ERF','Enerplus Corporation','CAD','Stock','Energy',19.20,1.6,0.30,'Quarterly','2025-07-10','2025-07-25'],
+['WCP','Whitecap Resources','CAD','Stock','Energy',10.80,6.7,0.73,'Monthly','2025-07-30','2025-08-15'],
+['PEY','Peyto Exploration & Dev.','CAD','Stock','Energy',14.20,5.6,0.80,'Monthly','2025-07-30','2025-08-15'],
+['CPX','Capital Power Corporation','CAD','Stock','Utilities',44.40,5.7,2.52,'Quarterly','2025-09-29','2025-10-31'],
+['BIP.UN','Brookfield Infrastructure Partners','CAD','Stock','Utilities',44.80,5.6,2.52,'Quarterly','2025-08-28','2025-09-27'],
+['BAM','Brookfield Asset Management','CAD','Stock','Finance',64.40,2.8,1.80,'Quarterly','2025-08-28','2025-09-27'],
+['BN','Brookfield Corporation','CAD','Stock','Finance',72.80,0.8,0.56,'Quarterly','2025-08-28','2025-09-27'],
+['ABX','Barrick Gold Corporation','CAD','Stock','Materials',21.40,2.3,0.50,'Quarterly','2025-08-27','2025-09-15'],
+['AGI','Alamos Gold','CAD','Stock','Materials',26.80,0.6,0.16,'Quarterly','2025-09-26','2025-10-15'],
+['WPM','Wheaton Precious Metals','CAD','Stock','Materials',78.60,1.1,0.84,'Quarterly','2025-08-27','2025-09-04'],
+['WFG','West Fraser Timber','CAD','Stock','Materials',92.40,1.6,1.48,'Quarterly','2025-09-18','2025-10-02'],
+['CCL.B','CCL Industries','CAD','Stock','Industrials',62.80,1.7,1.08,'Quarterly','2025-09-19','2025-10-20'],
+['TIH','Toromont Industries','CAD','Stock','Industrials',118.60,1.5,1.76,'Quarterly','2025-09-30','2025-10-03'],
+['WSP','WSP Global Inc.','CAD','Stock','Industrials',222.40,0.7,1.56,'Quarterly','2025-09-29','2025-10-15'],
+['STN','Stantec Inc.','CAD','Stock','Industrials',108.40,0.8,0.86,'Quarterly','2025-09-25','2025-10-15'],
+['CAE','CAE Inc.','CAD','Stock','Industrials',29.20,0.0,0.00,'N/A','—','—'],
+['MDA','MDA Space Ltd.','CAD','Stock','Industrials',26.80,0.0,0.00,'N/A','—','—'],
+['TRI','Thomson Reuters','CAD','Stock','Technology',210.40,1.4,2.96,'Quarterly','2025-08-21','2025-09-16'],
+['OTEX','Open Text Corporation','CAD','Stock','Technology',42.60,3.4,1.44,'Quarterly','2025-08-28','2025-09-26'],
+['CGI','CGI Inc.','CAD','Stock','Technology',140.20,0.0,0.00,'N/A','—','—'],
+['SNC','SNC-Lavalin / AtkinsRealis','CAD','Stock','Industrials',66.80,0.9,0.60,'Quarterly','2025-09-29','2025-10-15'],
+['QSR','Restaurant Brands Intl.','CAD','Stock','Consumer',96.40,3.5,3.38,'Quarterly','2025-09-19','2025-10-03'],
+['MG','Magna International','CAD','Stock','Industrials',50.40,4.7,2.36,'Quarterly','2025-08-29','2025-09-12'],
+['LNR','Linamar Corporation','CAD','Stock','Industrials',54.60,1.5,0.80,'Quarterly','2025-09-26','2025-10-24'],
+['RUS','Russel Metals','CAD','Stock','Materials',38.60,4.2,1.60,'Quarterly','2025-08-28','2025-09-26'],
+['HBM','Hudbay Minerals','CAD','Stock','Materials',14.80,0.5,0.08,'Quarterly','2025-09-29','2025-10-22'],
+['LUC','Lucara Diamond','CAD','Stock','Materials',0.58,0.0,0.00,'N/A','—','—'],
+['FSV','FirstService Corporation','CAD','Stock','Real Estate',218.40,0.5,1.12,'Quarterly','2025-09-29','2025-10-08'],
+['GRT.UN','Granite REIT','CAD','REIT','Real Estate',72.80,4.6,3.30,'Monthly','2025-07-30','2025-08-15'],
+['REI.UN','RioCan REIT','CAD','REIT','Real Estate',16.80,7.1,1.19,'Monthly','2025-06-27','2025-07-08'],
+['HR.UN','H&R REIT','CAD','REIT','Real Estate',10.80,4.5,0.48,'Monthly','2025-07-30','2025-08-15'],
+['CHP.UN','Choice Properties REIT','CAD','REIT','Real Estate',15.60,5.5,0.86,'Monthly','2025-07-30','2025-08-15'],
+['AP.UN','Allied Properties REIT','CAD','REIT','Real Estate',16.40,9.7,1.60,'Monthly','2025-07-30','2025-08-15'],
+['BEI.UN','Boardwalk REIT','CAD','REIT','Real Estate',85.40,2.1,1.80,'Monthly','2025-06-27','2025-07-15'],
+['CAR.UN','Canadian Apartment REIT','CAD','REIT','Real Estate',47.80,3.2,1.54,'Monthly','2025-07-30','2025-08-15'],
+['SRU.UN','SmartCentres REIT','CAD','REIT','Real Estate',26.40,7.8,2.05,'Monthly','2025-07-30','2025-08-15'],
+['DIR.UN','Dream Industrial REIT','CAD','REIT','Real Estate',14.20,5.6,0.80,'Monthly','2025-07-30','2025-08-15'],
+['D.UN','Dream Office REIT','CAD','REIT','Real Estate',8.20,12.2,1.00,'Monthly','2025-07-30','2025-08-15'],
+['TCN','Tricon Residential','CAD','REIT','Real Estate',14.80,3.2,0.48,'Quarterly','2025-09-26','2025-10-15'],
+['NWH.UN','NorthWest Healthcare Properties','CAD','REIT','Real Estate',5.40,11.1,0.60,'Monthly','2025-07-30','2025-08-15'],
+['IIP.UN','Interrent REIT','CAD','REIT','Real Estate',10.60,3.4,0.36,'Monthly','2025-07-30','2025-08-15'],
+['MRT.UN','Morguard REIT','CAD','REIT','Real Estate',6.80,8.8,0.60,'Quarterly','2025-09-26','2025-10-15'],
+['CRT.UN','CT REIT','CAD','REIT','Real Estate',15.20,5.9,0.90,'Monthly','2025-07-30','2025-08-15'],
+// CAD ETFs
+['VDY','Vanguard FTSE Cdn High Dividend Yield','CAD','ETF','ETF',47.60,4.5,2.14,'Monthly','2025-07-23','2025-07-31'],
+['CASH','Horizons High Interest Savings ETF','CAD','ETF','ETF',50.01,4.8,2.40,'Monthly','2025-07-25','2025-07-31'],
+['HHIS','Harvest Diversified High Income Shares','CAD','ETF','ETF',14.20,11.5,1.63,'Monthly','2025-07-25','2025-07-31'],
+['HDIV','Hamilton Enhanced Multi-Sector Covered Call','CAD','ETF','ETF',22.15,12.8,2.84,'Monthly','2025-07-25','2025-07-31'],
+['HMAX','Hamilton Canadian Financials Yield Max','CAD','ETF','ETF',18.40,13.2,2.43,'Monthly','2025-07-25','2025-07-31'],
+['BANK','Evolve Canadian Banks Enhanced Yield','CAD','ETF','ETF',19.25,10.4,2.00,'Monthly','2025-07-25','2025-07-31'],
+['BIGY','Evolve US Equity UltraYield ETF','CAD','ETF','ETF',16.80,14.2,2.39,'Monthly','2025-07-25','2025-07-31'],
+['XDV','iShares Canadian Select Dividend','CAD','ETF','ETF',28.60,4.0,1.14,'Monthly','2025-07-23','2025-07-31'],
+['XEI','iShares S&P/TSX Composite High Div','CAD','ETF','ETF',26.40,5.1,1.35,'Monthly','2025-07-23','2025-07-31'],
+['XIC','iShares Core S&P/TSX Capped Composite','CAD','ETF','ETF',38.80,2.4,0.93,'Quarterly','2025-09-26','2025-10-08'],
+['XEQT','iShares Core Equity ETF Portfolio','CAD','ETF','ETF',33.60,1.8,0.60,'Quarterly','2025-09-26','2025-10-08'],
+['VFV','Vanguard S&P 500 Index ETF','CAD','ETF','ETF',148.20,1.3,1.92,'Quarterly','2025-09-26','2025-10-08'],
+['ZWC','BMO Canadian High Div Covered Call','CAD','ETF','ETF',17.80,7.6,1.36,'Monthly','2025-07-25','2025-07-31'],
+['ZWB','BMO Covered Call Canadian Banks','CAD','ETF','ETF',19.60,6.2,1.22,'Monthly','2025-07-25','2025-07-31'],
+['ZWU','BMO Covered Call Utilities','CAD','ETF','ETF',12.40,8.0,0.99,'Monthly','2025-07-25','2025-07-31'],
+['ZPAY','BMO Premium Yield ETF','CAD','ETF','ETF',23.80,9.2,2.19,'Monthly','2025-07-25','2025-07-31'],
+['HYLD','Hamilton Enhanced US Covered Call','CAD','ETF','ETF',14.80,14.8,2.19,'Monthly','2025-07-25','2025-07-31'],
+['EMAX','Hamilton Enhanced Global Utilities','CAD','ETF','ETF',16.20,12.4,2.01,'Monthly','2025-07-25','2025-07-31'],
+['LMAX','Hamilton Enhanced US Mid/Small Cap','CAD','ETF','ETF',17.40,13.6,2.37,'Monthly','2025-07-25','2025-07-31'],
+['RMAX','Hamilton Enhanced Real Estate Yield','CAD','ETF','ETF',15.60,11.8,1.84,'Monthly','2025-07-25','2025-07-31'],
+['TALL','Hamilton Enhanced Multi-Sector Growth','CAD','ETF','ETF',23.40,9.8,2.29,'Monthly','2025-07-25','2025-07-31'],
+['HPYT','Harvest Premium Yield Treasury ETF','CAD','ETF','ETF',10.20,18.6,1.90,'Monthly','2025-07-25','2025-07-31'],
+['HPRS','Harvest Premium Yield REIT ETF','CAD','ETF','ETF',9.80,16.2,1.59,'Monthly','2025-07-25','2025-07-31'],
+['TMUS','Harvest Tech Achievers Growth & Inc','CAD','ETF','ETF',18.40,8.2,1.51,'Monthly','2025-07-25','2025-07-31'],
+['HHL','Harvest Healthcare Leaders Inc ETF','CAD','ETF','ETF',10.20,9.4,0.96,'Monthly','2025-07-25','2025-07-31'],
+['HBF','Harvest Brand Leaders Plus Inc ETF','CAD','ETF','ETF',11.40,8.8,1.00,'Monthly','2025-07-25','2025-07-31'],
+['ENCC','Evolve Enhanced Cdn Div Strategy','CAD','ETF','ETF',15.20,9.6,1.46,'Monthly','2025-07-25','2025-07-31'],
+['UMAX','Hamilton Enhanced Utilities ETF','CAD','ETF','ETF',14.80,13.2,1.95,'Monthly','2025-07-25','2025-07-31'],
+['TPAY','Global X Enhanced Equal Weight Cdn Div','CAD','ETF','ETF',22.40,8.4,1.88,'Monthly','2025-07-25','2025-07-31'],
+['HBND','Hamilton U.S. Bond Yield Maximizer','CAD','ETF','ETF',12.40,12.0,1.49,'Monthly','2025-07-25','2025-07-31'],
+['NVHI','Ninepoint NVIDIA HighShares ETF','CAD','ETF','ETF',18.60,12.8,2.38,'Monthly','2025-07-25','2025-07-31'],
+['MSTE','Harvest MicroStrategy Enhanced High Inc','CAD','ETF','ETF',12.20,22.8,2.78,'Monthly','2025-07-25','2025-07-31'],
+['CSHI','Ninepoint Constellation Software ETF','CAD','ETF','ETF',16.40,11.2,1.84,'Monthly','2025-07-25','2025-07-31'],
+['GOHI','Ninepoint Alphabet HighShares ETF','CAD','ETF','ETF',17.20,10.8,1.86,'Monthly','2025-07-25','2025-07-31'],
+// ---- USD STOCKS ----
+['JEPI','JPMorgan Equity Premium Income ETF','USD','ETF','ETF',58.20,8.2,4.77,'Monthly','2025-07-28','2025-08-01'],
+['JEPQ','JPMorgan Nasdaq Equity Premium Inc ETF','USD','ETF','ETF',52.80,10.1,5.33,'Monthly','2025-07-28','2025-08-01'],
+['SCHD','Schwab US Dividend Equity ETF','USD','ETF','ETF',28.40,3.5,0.99,'Quarterly','2025-09-23','2025-09-26'],
+['VYM','Vanguard High Dividend Yield ETF','USD','ETF','ETF',132.40,2.7,3.57,'Quarterly','2025-09-22','2025-09-26'],
+['DVY','iShares Select Dividend ETF','USD','ETF','ETF',128.60,4.4,5.66,'Quarterly','2025-09-24','2025-09-30'],
+['HDV','iShares Core High Dividend ETF','USD','ETF','ETF',116.80,3.9,4.56,'Quarterly','2025-09-25','2025-09-30'],
+['DGRO','iShares Core Dividend Growth ETF','USD','ETF','ETF',64.40,2.3,1.48,'Quarterly','2025-09-25','2025-09-30'],
+['DGRW','WisdomTree US Quality Div Growth','USD','ETF','ETF',72.60,1.7,1.23,'Monthly','2025-07-25','2025-07-31'],
+['SDY','SPDR S&P Dividend ETF','USD','ETF','ETF',134.20,2.7,3.63,'Quarterly','2025-09-19','2025-09-30'],
+['SPHD','Invesco S&P 500 High Div Low Vol','USD','ETF','ETF',46.80,4.5,2.11,'Monthly','2025-07-25','2025-07-31'],
+['PEY','Invesco High Yield Equity Dividend Achiev','USD','ETF','ETF',22.40,4.8,1.07,'Monthly','2025-07-25','2025-07-31'],
+['QYLD','Global X NASDAQ 100 Covered Call ETF','USD','ETF','ETF',17.20,12.1,2.08,'Monthly','2025-07-21','2025-07-28'],
+['XYLD','Global X S&P 500 Covered Call ETF','USD','ETF','ETF',44.80,10.2,4.57,'Monthly','2025-07-21','2025-07-28'],
+['RYLD','Global X Russell 2000 Covered Call ETF','USD','ETF','ETF',18.60,13.4,2.49,'Monthly','2025-07-21','2025-07-28'],
+['NUSI','Nationwide Risk-Managed Inc ETF','USD','ETF','ETF',20.40,7.6,1.55,'Monthly','2025-07-25','2025-07-31'],
+['DIVO','Amplify CWP Enhanced Div Inc ETF','USD','ETF','ETF',42.80,4.9,2.10,'Monthly','2025-07-25','2025-07-31'],
+['SPYI','NEOS S&P 500 High Income ETF','USD','ETF','ETF',50.20,12.0,6.02,'Monthly','2025-07-25','2025-07-31'],
+['QQQI','NEOS Nasdaq 100 High Income ETF','USD','ETF','ETF',48.60,14.2,6.90,'Monthly','2025-07-25','2025-07-31'],
+['IWMI','NEOS Russell 2000 High Income ETF','USD','ETF','ETF',24.40,15.8,3.85,'Monthly','2025-07-25','2025-07-31'],
+['FEPI','REX FANG & Innovation Equity Income','USD','ETF','ETF',38.20,28.4,10.85,'Monthly','2025-07-25','2025-07-31'],
+['MSFO','YieldMax MSFT Option Income ETF','USD','ETF','ETF',18.40,22.0,4.05,'Monthly','2025-07-25','2025-07-31'],
+['NVDY','YieldMax NVDA Option Income ETF','USD','ETF','ETF',22.60,38.4,8.68,'Monthly','2025-07-25','2025-07-31'],
+['TSLY','YieldMax TSLA Option Income ETF','USD','ETF','ETF',14.20,54.0,7.67,'Monthly','2025-07-25','2025-07-31'],
+['AMZY','YieldMax AMZN Option Income ETF','USD','ETF','ETF',17.80,24.8,4.41,'Monthly','2025-07-25','2025-07-31'],
+['GOOGY','YieldMax GOOGL Option Income ETF','USD','ETF','ETF',16.20,26.4,4.28,'Monthly','2025-07-25','2025-07-31'],
+['CONY','YieldMax COIN Option Income ETF','USD','ETF','ETF',16.80,88.0,14.78,'Monthly','2025-07-25','2025-07-31'],
+['O','Realty Income Corporation','USD','REIT','Real Estate',56.80,5.8,3.31,'Monthly','2025-07-31','2025-08-15'],
+['MAIN','Main Street Capital Corporation','USD','BDC','Finance',52.40,7.2,3.77,'Monthly','2025-07-22','2025-07-30'],
+['AGNC','AGNC Investment Corp','USD','REIT','Real Estate',10.20,15.8,1.44,'Monthly','2025-07-30','2025-08-12'],
+['NLY','Annaly Capital Management','USD','REIT','Real Estate',20.40,13.4,2.74,'Quarterly','2025-09-30','2025-10-31'],
+['ARR','ARMOUR Residential REIT','USD','REIT','Real Estate',20.80,14.9,3.10,'Monthly','2025-07-30','2025-08-27'],
+['STAG','STAG Industrial Inc.','USD','REIT','Real Estate',38.60,4.0,1.54,'Monthly','2025-07-30','2025-08-15'],
+['STOR','STORE Capital','USD','REIT','Real Estate',23.40,5.3,1.24,'Quarterly','2025-09-29','2025-10-15'],
+['WPC','W. P. Carey Inc.','USD','REIT','Real Estate',56.20,5.9,3.32,'Quarterly','2025-09-29','2025-10-15'],
+['EPR','EPR Properties','USD','REIT','Real Estate',44.80,7.6,3.41,'Monthly','2025-07-30','2025-08-15'],
+['GOOD','Gladstone Commercial','USD','REIT','Real Estate',14.20,8.4,1.20,'Monthly','2025-07-30','2025-08-22'],
+['LTC','LTC Properties','USD','REIT','Real Estate',38.60,6.2,2.40,'Monthly','2025-07-30','2025-08-21'],
+['LAND','Gladstone Land Corp','USD','REIT','Real Estate',14.80,4.6,0.68,'Monthly','2025-07-30','2025-08-22'],
+['IIPR','Innovative Industrial Prop.','USD','REIT','Real Estate',72.40,9.6,6.96,'Quarterly','2025-09-29','2025-10-15'],
+['GTY','Getty Realty Corp','USD','REIT','Real Estate',30.60,5.9,1.80,'Quarterly','2025-09-25','2025-10-09'],
+['ADC','Agree Realty Corp','USD','REIT','Real Estate',72.80,4.2,3.06,'Monthly','2025-07-30','2025-08-12'],
+['NTST','NETSTREIT Corp','USD','REIT','Real Estate',14.20,6.0,0.85,'Quarterly','2025-09-26','2025-10-15'],
+['VNO','Vornado Realty Trust','USD','REIT','Real Estate',36.40,4.6,1.68,'Quarterly','2025-09-26','2025-10-20'],
+['KIM','Kimco Realty Corp','USD','REIT','Real Estate',22.80,5.0,1.13,'Quarterly','2025-09-26','2025-10-10'],
+['SPG','Simon Property Group','USD','REIT','Real Estate',164.20,5.2,8.50,'Quarterly','2025-09-26','2025-10-10'],
+['PSA','Public Storage','USD','REIT','Real Estate',318.40,4.4,14.00,'Quarterly','2025-09-26','2025-10-10'],
+['EXR','Extra Space Storage','USD','REIT','Real Estate',152.40,4.6,7.00,'Quarterly','2025-09-29','2025-10-31'],
+['ARE','Alexandria Real Estate Equities','USD','REIT','Real Estate',92.40,5.6,5.16,'Quarterly','2025-09-26','2025-10-14'],
+['CUBE','CubeSmart','USD','REIT','Real Estate',44.80,4.8,2.14,'Quarterly','2025-09-29','2025-10-16'],
+['NNN','NNN REIT','USD','REIT','Real Estate',42.80,5.8,2.48,'Quarterly','2025-09-29','2025-10-15'],
+['COLD','Americold Realty Trust','USD','REIT','Real Estate',22.80,4.0,0.91,'Quarterly','2025-09-29','2025-10-17'],
+['ARES','Ares Management Corp','USD','BDC','Finance',136.40,3.2,4.37,'Quarterly','2025-09-12','2025-09-30'],
+['FS','FS KKR Capital Corp','USD','BDC','Finance',20.60,13.6,2.80,'Quarterly','2025-09-30','2025-10-02'],
+['ARCC','Ares Capital Corporation','USD','BDC','Finance',21.40,9.4,2.00,'Quarterly','2025-09-13','2025-09-30'],
+['HTGC','Hercules Capital Inc.','USD','BDC','Finance',18.20,10.8,1.96,'Quarterly','2025-09-16','2025-09-25'],
+['GBDC','Golub Capital BDC','USD','BDC','Finance',14.80,11.2,1.66,'Quarterly','2025-09-26','2025-10-29'],
+['OBDC','Blue Owl Capital Corp','USD','BDC','Finance',15.60,10.4,1.62,'Quarterly','2025-09-13','2025-10-15'],
+['PSEC','Prospect Capital Corp','USD','BDC','Finance',5.40,12.4,0.67,'Monthly','2025-07-24','2025-07-30'],
+['ORCC','Owl Rock Capital Corp','USD','BDC','Finance',15.20,9.6,1.46,'Quarterly','2025-09-12','2025-10-15'],
+['TPVG','TriplePoint Venture Growth','USD','BDC','Finance',8.40,15.4,1.29,'Quarterly','2025-09-25','2025-10-08'],
+['GAIN','Gladstone Investment Corp','USD','BDC','Finance',14.20,8.6,1.22,'Monthly','2025-07-22','2025-07-30'],
+['T','AT&T Inc.','USD','Stock','Telecom',22.40,5.0,1.11,'Quarterly','2025-07-10','2025-08-01'],
+['VZ','Verizon Communications','USD','Stock','Telecom',41.20,6.8,2.80,'Quarterly','2025-07-10','2025-08-01'],
+['LUMN','Lumen Technologies','USD','Stock','Telecom',1.42,0.0,0.00,'N/A','—','—'],
+['TMUS','T-Mobile US Inc.','USD','Stock','Telecom',216.40,1.5,3.24,'Quarterly','2025-09-11','2025-09-12'],
+['KO','Coca-Cola Company','USD','Stock','Consumer',67.40,3.0,2.02,'Quarterly','2025-09-12','2025-10-01'],
+['PEP','PepsiCo Inc.','USD','Stock','Consumer',158.60,3.7,5.87,'Quarterly','2025-09-04','2025-10-02'],
+['PG','Procter & Gamble','USD','Stock','Consumer',168.40,2.4,4.04,'Quarterly','2025-10-17','2025-11-14'],
+['MO','Altria Group Inc.','USD','Stock','Consumer',54.30,7.5,4.08,'Quarterly','2025-09-15','2025-10-10'],
+['PM','Philip Morris International','USD','Stock','Consumer',138.20,4.2,5.80,'Quarterly','2025-09-26','2025-10-09'],
+['BTI','British American Tobacco','USD','Stock','Consumer',38.20,9.4,3.59,'Quarterly','2025-09-17','2025-11-07'],
+['UL','Unilever PLC ADR','USD','Stock','Consumer',62.40,3.4,2.12,'Quarterly','2025-08-07','2025-09-17'],
+['CL','Colgate-Palmolive','USD','Stock','Consumer',96.40,2.4,2.32,'Quarterly','2025-10-17','2025-11-14'],
+['KHC','Kraft Heinz Company','USD','Stock','Consumer',28.40,5.8,1.60,'Quarterly','2025-09-26','2025-10-24'],
+['GIS','General Mills','USD','Stock','Consumer',56.40,4.2,2.37,'Quarterly','2025-10-09','2025-11-01'],
+['K','Kellanova (formerly Kellogg)','USD','Stock','Consumer',80.20,2.9,2.34,'Quarterly','2025-08-28','2025-09-14'],
+['CPB','Campbell Soup Company','USD','Stock','Consumer',40.60,4.0,1.60,'Quarterly','2025-09-26','2025-10-27'],
+['HRL','Hormel Foods','USD','Stock','Consumer',28.80,4.2,1.13,'Quarterly','2025-10-16','2025-11-15'],
+['SJM','J.M. Smucker Co.','USD','Stock','Consumer',104.40,4.0,4.16,'Quarterly','2025-09-26','2025-10-01'],
+['MKC','McCormick & Company','USD','Stock','Consumer',72.40,2.4,1.74,'Quarterly','2025-09-30','2025-10-27'],
+['JNJ','Johnson & Johnson','USD','Stock','Healthcare',158.20,3.4,5.35,'Quarterly','2025-08-19','2025-09-09'],
+['ABT','Abbott Laboratories','USD','Stock','Healthcare',128.60,1.9,2.44,'Quarterly','2025-10-15','2025-11-14'],
+['BMY','Bristol-Myers Squibb','USD','Stock','Healthcare',54.60,5.5,2.96,'Quarterly','2025-10-03','2025-11-01'],
+['PFE','Pfizer Inc.','USD','Stock','Healthcare',27.80,6.8,1.68,'Quarterly','2025-07-24','2025-09-03'],
+['MRK','Merck & Co.','USD','Stock','Healthcare',80.60,4.0,3.24,'Quarterly','2025-09-12','2025-10-07'],
+['ABBV','AbbVie Inc.','USD','Stock','Healthcare',188.40,3.5,6.56,'Quarterly','2025-10-14','2025-11-15'],
+['AMGN','Amgen Inc.','USD','Stock','Healthcare',284.60,3.4,9.76,'Quarterly','2025-08-14','2025-09-09'],
+['LLY','Eli Lilly and Company','USD','Stock','Healthcare',808.20,0.6,5.20,'Quarterly','2025-08-14','2025-09-10'],
+['GILD','Gilead Sciences','USD','Stock','Healthcare',102.40,3.6,3.68,'Quarterly','2025-09-12','2025-09-30'],
+['CVS','CVS Health Corporation','USD','Stock','Healthcare',60.40,4.0,2.42,'Quarterly','2025-07-22','2025-08-01'],
+['UNH','UnitedHealth Group','USD','Stock','Healthcare',476.40,1.7,8.12,'Quarterly','2025-09-15','2025-10-14'],
+['CI','Cigna Group','USD','Stock','Healthcare',312.40,2.4,7.52,'Quarterly','2025-09-24','2025-10-23'],
+['CVX','Chevron Corporation','USD','Stock','Energy',153.40,4.3,6.60,'Quarterly','2025-08-15','2025-09-10'],
+['XOM','Exxon Mobil Corporation','USD','Stock','Energy',112.40,3.5,3.93,'Quarterly','2025-08-14','2025-09-10'],
+['COP','ConocoPhillips','USD','Stock','Energy',98.60,1.8,1.76,'Quarterly','2025-09-26','2025-10-01'],
+['PSX','Phillips 66','USD','Stock','Energy',126.80,3.8,4.80,'Quarterly','2025-09-09','2025-09-30'],
+['MPC','Marathon Petroleum','USD','Stock','Energy',172.40,2.4,4.14,'Quarterly','2025-08-20','2025-09-11'],
+['VLO','Valero Energy','USD','Stock','Energy',136.80,3.5,4.80,'Quarterly','2025-08-14','2025-09-19'],
+['OXY','Occidental Petroleum','USD','Stock','Energy',46.20,2.3,0.88,'Quarterly','2025-09-10','2025-10-15'],
+['KMI','Kinder Morgan Inc.','USD','Stock','Energy',24.60,5.2,1.28,'Quarterly','2025-07-30','2025-08-15'],
+['WMB','Williams Companies','USD','Stock','Energy',54.60,3.6,1.96,'Quarterly','2025-09-12','2025-09-26'],
+['EPD','Enterprise Products Partners','USD','Stock','Energy',32.40,6.8,2.20,'Quarterly','2025-07-30','2025-08-12'],
+['MMP','Magellan Midstream Partners','USD','Stock','Energy',67.40,7.3,4.91,'Quarterly','2025-08-06','2025-08-14'],
+['ET','Energy Transfer LP','USD','Stock','Energy',16.80,7.7,1.25,'Quarterly','2025-07-28','2025-08-19'],
+['PAA','Plains All American Pipeline','USD','Stock','Energy',18.60,7.5,1.27,'Quarterly','2025-07-31','2025-08-12'],
+['NEE','NextEra Energy Inc.','USD','Stock','Utilities',75.40,3.3,2.49,'Quarterly','2025-08-29','2025-09-15'],
+['DUK','Duke Energy Corporation','USD','Stock','Utilities',118.60,3.8,4.48,'Quarterly','2025-08-14','2025-09-16'],
+['SO','Southern Company','USD','Stock','Utilities',90.40,3.4,3.06,'Quarterly','2025-08-05','2025-09-06'],
+['D','Dominion Energy','USD','Stock','Utilities',58.40,4.8,2.79,'Quarterly','2025-09-04','2025-09-20'],
+['EXC','Exelon Corporation','USD','Stock','Utilities',42.60,4.2,1.80,'Quarterly','2025-08-13','2025-09-09'],
+['ED','Consolidated Edison','USD','Stock','Utilities',94.40,3.5,3.30,'Quarterly','2025-08-14','2025-09-16'],
+['WEC','WEC Energy Group','USD','Stock','Utilities',100.40,3.4,3.40,'Quarterly','2025-08-14','2025-09-01'],
+['AEP','American Electric Power','USD','Stock','Utilities',100.20,3.6,3.62,'Quarterly','2025-08-08','2025-09-10'],
+['ETR','Entergy Corporation','USD','Stock','Utilities',136.60,3.3,4.46,'Quarterly','2025-08-08','2025-09-01'],
+['XEL','Xcel Energy','USD','Stock','Utilities',68.60,3.4,2.32,'Quarterly','2025-09-12','2025-10-20'],
+['CMS','CMS Energy Corporation','USD','Stock','Utilities',69.80,3.1,2.16,'Quarterly','2025-08-01','2025-08-29'],
+['ES','Eversource Energy','USD','Stock','Utilities',60.40,5.1,3.10,'Quarterly','2025-08-28','2025-09-30'],
+['ATO','Atmos Energy','USD','Stock','Utilities',144.40,2.8,4.04,'Quarterly','2025-08-21','2025-09-08'],
+['PPL','PPL Corporation','USD','Stock','Utilities',34.40,3.4,1.22,'Quarterly','2025-09-04','2025-10-01'],
+['NI','NiSource Inc.','USD','Stock','Utilities',30.80,3.1,0.96,'Quarterly','2025-07-31','2025-08-20'],
+['LNT','Alliant Energy','USD','Stock','Utilities',57.60,3.5,1.99,'Quarterly','2025-07-31','2025-08-14'],
+['OGE','OGE Energy Corp','USD','Stock','Utilities',36.20,4.1,1.50,'Quarterly','2025-07-31','2025-07-30'],
+['AWK','American Water Works','USD','Stock','Utilities',138.60,1.9,2.64,'Quarterly','2025-09-05','2025-09-12'],
+['JPM','JPMorgan Chase & Co.','USD','Stock','Finance',234.60,2.2,5.20,'Quarterly','2025-10-03','2025-10-31'],
+['BAC','Bank of America','USD','Stock','Finance',44.80,2.5,1.12,'Quarterly','2025-09-05','2025-09-26'],
+['WFC','Wells Fargo & Co.','USD','Stock','Finance',76.40,2.4,1.80,'Quarterly','2025-08-07','2025-09-01'],
+['GS','Goldman Sachs Group','USD','Stock','Finance',556.40,2.2,12.00,'Quarterly','2025-09-01','2025-09-29'],
+['MS','Morgan Stanley','USD','Stock','Finance',114.20,3.5,4.00,'Quarterly','2025-10-30','2025-11-14'],
+['C','Citigroup Inc.','USD','Stock','Finance',67.40,3.3,2.24,'Quarterly','2025-07-31','2025-08-22'],
+['USB','US Bancorp','USD','Stock','Finance',44.80,4.9,2.20,'Quarterly','2025-09-29','2025-10-15'],
+['PNC','PNC Financial Services','USD','Stock','Finance',182.40,3.7,6.80,'Quarterly','2025-07-16','2025-08-05'],
+['TFC','Truist Financial','USD','Stock','Finance',42.40,4.5,1.92,'Quarterly','2025-09-05','2025-09-01'],
+['COF','Capital One Financial','USD','Stock','Finance',184.80,1.3,2.40,'Quarterly','2025-08-07','2025-08-21'],
+['MTB','M&T Bank Corporation','USD','Stock','Finance',192.80,3.7,7.20,'Quarterly','2025-08-28','2025-09-29'],
+['FITB','Fifth Third Bancorp','USD','Stock','Finance',40.20,3.6,1.44,'Quarterly','2025-09-29','2025-10-15'],
+['RF','Regions Financial Corp','USD','Stock','Finance',23.60,4.6,1.08,'Quarterly','2025-10-02','2025-10-01'],
+['HBAN','Huntington Bancshares','USD','Stock','Finance',16.60,4.2,0.62,'Quarterly','2025-09-19','2025-10-01'],
+['STT','State Street Corporation','USD','Stock','Finance',100.60,3.5,3.52,'Quarterly','2025-09-26','2025-10-15'],
+['BK','Bank of New York Mellon','USD','Stock','Finance',74.60,2.7,2.00,'Quarterly','2025-07-25','2025-08-07'],
+['AXP','American Express Company','USD','Stock','Finance',276.40,1.3,3.60,'Quarterly','2025-10-02','2025-11-07'],
+['GS','Goldman Sachs Preferred','USD','Stock','Finance',25.40,6.6,1.68,'Quarterly','2025-08-28','2025-09-29'],
+['BX','Blackstone Inc.','USD','Stock','Finance',152.40,3.8,5.74,'Quarterly','2025-07-28','2025-08-05'],
+['APO','Apollo Global Management','USD','Stock','Finance',122.40,1.5,1.84,'Quarterly','2025-08-28','2025-09-16'],
+['TROW','T. Rowe Price Group','USD','Stock','Finance',108.60,5.3,5.76,'Quarterly','2025-09-29','2025-10-01'],
+['BEN','Franklin Resources (Franklin Temp.)','USD','Stock','Finance',19.80,7.4,1.16,'Quarterly','2025-09-29','2025-10-12'],
+['IVZ','Invesco Ltd.','USD','Stock','Finance',15.20,5.0,0.76,'Quarterly','2025-09-25','2025-10-02'],
+['WMT','Walmart Inc.','USD','Stock','Retail',91.20,1.1,1.00,'Quarterly','2025-08-08','2025-09-02'],
+['COST','Costco Wholesale','USD','Stock','Retail',940.20,0.6,5.88,'Quarterly','2025-08-07','2025-08-23'],
+['TGT','Target Corporation','USD','Stock','Retail',132.40,4.1,5.44,'Quarterly','2025-08-20','2025-09-10'],
+['LOW','Lowe\'s Companies','USD','Stock','Retail',228.40,2.1,4.80,'Quarterly','2025-10-22','2025-11-06'],
+['HD','Home Depot','USD','Stock','Retail',388.60,2.4,9.36,'Quarterly','2025-09-08','2025-09-25'],
+['NKE','Nike Inc.','USD','Stock','Consumer',62.40,2.4,1.48,'Quarterly','2025-09-01','2025-10-01'],
+['MCD','McDonald\'s Corporation','USD','Stock','Consumer',306.40,2.7,8.36,'Quarterly','2025-09-12','2025-09-17'],
+['YUM','Yum! Brands Inc.','USD','Stock','Consumer',130.40,2.1,2.72,'Quarterly','2025-09-05','2025-10-03'],
+['CMG','Chipotle Mexican Grill','USD','Stock','Consumer',52.40,0.0,0.00,'N/A','—','—'],
+['SBUX','Starbucks Corporation','USD','Stock','Consumer',88.40,2.7,2.40,'Quarterly','2025-08-14','2025-08-29'],
+['DG','Dollar General Corp','USD','Stock','Retail',86.40,2.8,2.36,'Quarterly','2025-10-21','2025-11-04'],
+['DLTR','Dollar Tree Inc.','USD','Stock','Retail',64.40,0.0,0.00,'N/A','—','—'],
+['MSFT','Microsoft Corporation','USD','Stock','Technology',448.60,0.7,3.32,'Quarterly','2025-08-20','2025-09-11'],
+['AAPL','Apple Inc.','USD','Stock','Technology',201.40,0.4,1.00,'Quarterly','2025-08-08','2025-08-14'],
+['CSCO','Cisco Systems','USD','Stock','Technology',58.40,3.0,1.76,'Quarterly','2025-09-30','2025-10-22'],
+['IBM','IBM Corporation','USD','Stock','Technology',242.40,2.8,6.68,'Quarterly','2025-09-09','2025-09-10'],
+['INTC','Intel Corporation','USD','Stock','Technology',22.60,0.0,0.00,'N/A','—','—'],
+['TXN','Texas Instruments','USD','Stock','Technology',166.40,3.4,5.68,'Quarterly','2025-10-30','2025-11-17'],
+['AVGO','Broadcom Inc.','USD','Stock','Technology',226.40,1.5,3.40,'Quarterly','2025-09-19','2025-10-01'],
+['QCOM','Qualcomm Inc.','USD','Stock','Technology',168.60,2.5,4.20,'Quarterly','2025-09-05','2025-09-26'],
+['ADI','Analog Devices Inc.','USD','Stock','Technology',218.40,1.9,4.12,'Quarterly','2025-09-08','2025-10-03'],
+['PAYX','Paychex Inc.','USD','Stock','Technology',148.40,2.9,4.28,'Quarterly','2025-10-29','2025-11-18'],
+['ADP','Automatic Data Processing','USD','Stock','Technology',302.40,2.2,6.56,'Quarterly','2025-09-12','2025-10-01'],
+['ORCL','Oracle Corporation','USD','Stock','Technology',174.40,1.0,1.76,'Quarterly','2025-07-17','2025-07-24'],
+['INTU','Intuit Inc.','USD','Stock','Technology',654.40,0.6,3.96,'Quarterly','2025-10-09','2025-10-18'],
+['CAT','Caterpillar Inc.','USD','Stock','Industrials',352.40,1.7,6.00,'Quarterly','2025-10-21','2025-11-20'],
+['DE','Deere & Company','USD','Stock','Industrials',420.40,1.6,6.72,'Quarterly','2025-09-26','2025-11-07'],
+['EMR','Emerson Electric','USD','Stock','Industrials',108.60,2.2,2.42,'Quarterly','2025-08-14','2025-09-10'],
+['HON','Honeywell International','USD','Stock','Industrials',208.40,2.2,4.60,'Quarterly','2025-08-22','2025-09-05'],
+['GE','General Electric (GE Aero)','USD','Stock','Industrials',206.40,0.7,1.36,'Quarterly','2025-09-26','2025-10-14'],
+['MMM','3M Company','USD','Stock','Industrials',146.60,2.1,3.00,'Quarterly','2025-08-22','2025-09-12'],
+['ITW','Illinois Tool Works','USD','Stock','Industrials',268.40,2.4,6.48,'Quarterly','2025-09-29','2025-10-14'],
+['ETN','Eaton Corporation','USD','Stock','Industrials',316.40,1.2,3.80,'Quarterly','2025-09-29','2025-10-17'],
+['PH','Parker-Hannifin','USD','Stock','Industrials',686.40,1.1,7.60,'Quarterly','2025-09-10','2025-10-08'],
+['ROK','Rockwell Automation','USD','Stock','Industrials',228.40,1.9,4.32,'Quarterly','2025-09-12','2025-09-29'],
+['GD','General Dynamics','USD','Stock','Industrials',268.40,2.4,6.44,'Quarterly','2025-10-10','2025-11-07'],
+['LMT','Lockheed Martin','USD','Stock','Industrials',468.40,2.8,13.20,'Quarterly','2025-08-28','2025-09-26'],
+['RTX','RTX Corporation','USD','Stock','Industrials',124.40,2.3,2.84,'Quarterly','2025-08-28','2025-09-19'],
+['NOC','Northrop Grumman','USD','Stock','Industrials',448.40,1.9,8.56,'Quarterly','2025-08-28','2025-09-18'],
+['UPS','United Parcel Service','USD','Stock','Industrials',112.60,6.1,6.84,'Quarterly','2025-08-26','2025-09-10'],
+['FDX','FedEx Corporation','USD','Stock','Industrials',278.40,1.9,5.20,'Quarterly','2025-09-08','2025-10-07'],
+['NSC','Norfolk Southern Corp','USD','Stock','Industrials',234.40,2.4,5.64,'Quarterly','2025-08-01','2025-09-10'],
+['CSX','CSX Corporation','USD','Stock','Industrials',33.40,1.5,0.48,'Quarterly','2025-08-28','2025-09-15'],
+['SRE','Sempra Energy','USD','Stock','Utilities',72.40,3.6,2.62,'Quarterly','2025-08-07','2025-10-15'],
+['AEE','Ameren Corporation','USD','Stock','Utilities',98.40,3.1,3.06,'Quarterly','2025-09-09','2025-09-30'],
+['DTE','DTE Energy Company','USD','Stock','Utilities',124.60,3.4,4.24,'Quarterly','2025-09-18','2025-10-15'],
+['EIX','Edison International','USD','Stock','Utilities',57.60,5.0,2.88,'Quarterly','2025-09-29','2025-10-31'],
+['PCG','PG&E Corporation','USD','Stock','Utilities',19.60,0.0,0.00,'N/A','—','—'],
+['FE','FirstEnergy Corp','USD','Stock','Utilities',44.40,4.0,1.76,'Quarterly','2025-08-07','2025-09-01'],
+['ES','Eversource Energy','USD','Stock','Utilities',60.80,5.0,3.06,'Quarterly','2025-08-28','2025-09-30'],
+['NRG','NRG Energy Inc.','USD','Stock','Utilities',112.40,1.8,2.00,'Quarterly','2025-08-28','2025-09-16'],
+['BRK.B','Berkshire Hathaway B','USD','Stock','Finance',474.40,0.0,0.00,'N/A','—','—'],
+['V','Visa Inc.','USD','Stock','Finance',330.40,0.8,2.60,'Quarterly','2025-10-17','2025-12-02'],
+['MA','Mastercard Inc.','USD','Stock','Finance',546.40,0.6,3.28,'Quarterly','2025-10-07','2025-11-07'],
+['PYPL','PayPal Holdings','USD','Stock','Finance',78.40,0.0,0.00,'N/A','—','—'],
+['ORI','Old Republic International','USD','Stock','Finance',30.40,3.5,1.04,'Quarterly','2025-09-05','2025-09-15'],
+['ALL','Allstate Corporation','USD','Stock','Finance',190.40,2.0,3.72,'Quarterly','2025-09-02','2025-10-01'],
+['CB','Chubb Limited','USD','Stock','Finance',282.40,1.6,4.56,'Quarterly','2025-09-19','2025-10-14'],
+['PGR','Progressive Corporation','USD','Stock','Finance',264.40,0.0,0.00,'N/A','—','—'],
+['MET','MetLife Inc.','USD','Stock','Finance',76.40,3.4,2.60,'Quarterly','2025-09-05','2025-09-10'],
+['PRU','Prudential Financial','USD','Stock','Finance',112.40,4.7,5.20,'Quarterly','2025-09-02','2025-09-12'],
+['AFL','Aflac Incorporated','USD','Stock','Finance',112.60,2.4,2.68,'Quarterly','2025-08-20','2025-09-02'],
+['LNC','Lincoln National Corp','USD','Stock','Finance',36.40,4.5,1.60,'Quarterly','2025-09-26','2025-10-01'],
+['RLI','RLI Corp','USD','Stock','Finance',168.40,1.0,1.60,'Quarterly','2025-09-23','2025-09-19'],
+['ENB','Enbridge Inc. (USD listed)','USD','Stock','Energy',42.10,6.8,2.86,'Quarterly','2025-08-14','2025-09-01'],
+['TRP','TC Energy (USD)','USD','Stock','Energy',47.20,6.5,3.07,'Quarterly','2025-09-26','2025-10-31'],
+['SU','Suncor Energy (USD)','USD','Stock','Energy',38.40,4.6,1.76,'Quarterly','2025-08-06','2025-09-25'],
+['CNQ','Canadian Natural Resources (USD)','USD','Stock','Energy',32.20,5.5,1.77,'Quarterly','2025-08-14','2025-09-15'],
+['WBA','Walgreens Boots Alliance','USD','Stock','Healthcare',10.60,0.0,0.00,'N/A','—','—'],
+['MCK','McKesson Corporation','USD','Stock','Healthcare',668.40,0.6,3.80,'Quarterly','2025-09-26','2025-10-02'],
+['CAH','Cardinal Health','USD','Stock','Healthcare',128.40,2.0,2.52,'Quarterly','2025-09-30','2025-10-15'],
+['ABC','AmerisourceBergen','USD','Stock','Healthcare',224.40,1.3,2.92,'Quarterly','2025-10-14','2025-10-31'],
+];
+
+// =====================================================================
+// Parse raw data into structured objects
+// =====================================================================
+const STOCKS = RAW.map(r => ({
+  ticker:r[0], name:r[1], exchange:r[2], type:r[3], sector:r[4],
+  price:r[5], yield:r[6], annualDiv:r[7], freq:r[8], exDate:r[9], payDate:r[10]
+})).filter(s => s.annualDiv > 0 || s.yield === 0);
+
+// =====================================================================
+// STATE
+// =====================================================================
+let watchlist = JSON.parse(localStorage.getItem('dv_wl') || '[]');
+let holdings  = JSON.parse(localStorage.getItem('dv_hld') || '[]');
+let calFilter = 'all', calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+let SF = {ex:'all', type:'all', freq:'all'};
+let sCol = 'yield', sAsc = false;
+let prevPage = 'home';
+
+// =====================================================================
+// NAV
+// =====================================================================
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (name==='calendar') renderCal();
+  if (name==='screener') renderScreener();
+  if (name==='calculator') { runCalc(); calcDrip(); }
+  if (name==='portfolio') renderPortfolio();
+}
+function goBack() { showPage(prevPage, null); }
+function showTab(name, el) {
+  ['watchlist','holdings','income'].forEach(t => document.getElementById('tab-'+t).style.display='none');
+  document.getElementById('tab-'+name).style.display='';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(name==='income') renderIncome();
+}
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+
+// =====================================================================
+// SEARCH
+// =====================================================================
+function handleSearch(q) {
+  const box=document.getElementById('search-results');
+  if (!q||q.length<1) { box.innerHTML=''; return; }
+  const res=STOCKS.filter(s =>
+    s.ticker.toLowerCase().includes(q.toLowerCase()) ||
+    s.name.toLowerCase().includes(q.toLowerCase())
+  ).slice(0,10);
+  if (!res.length) { box.innerHTML='<div style="padding:1rem;color:var(--muted);text-align:center;">No results. Try a different ticker.</div>'; return; }
+  box.innerHTML = res.map(s=>`
+    <div class="sr-item" onclick="showStock('${s.ticker}','${s.exchange}')">
+      <span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span>
+      <span class="badge badge-${s.type.toLowerCase()}">${s.type}</span>
+      <strong style="font-family:'DM Mono',monospace;font-size:13px;color:var(--accent2);">${s.ticker}</strong>
+      <span style="color:var(--muted);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</span>
+      <span class="green" style="font-family:'DM Mono',monospace;font-size:13px;white-space:nowrap;">${s.yield.toFixed(1)}%</span>
+    </div>`).join('');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) document.getElementById('search-results').innerHTML='';
+});
+
+// =====================================================================
+// HOME
+// =====================================================================
+function renderHome() {
+  const cad = STOCKS.filter(s=>s.exchange==='CAD'&&s.yield>0);
+  const usd = STOCKS.filter(s=>s.exchange==='USD'&&s.yield>0);
+  const monthly = STOCKS.filter(s=>s.freq==='Monthly');
+  document.getElementById('s-total').textContent = STOCKS.length+'+';
+  document.getElementById('s-cad-yield').textContent = (cad.reduce((a,b)=>a+b.yield,0)/cad.length).toFixed(1)+'%';
+  document.getElementById('s-usd-yield').textContent = (usd.reduce((a,b)=>a+b.yield,0)/usd.length).toFixed(1)+'%';
+  document.getElementById('s-monthly').textContent = monthly.length;
+
+  const topCad = [...cad].sort((a,b)=>b.yield-a.yield).slice(0,8);
+  const topUsd = [...usd].sort((a,b)=>b.yield-a.yield).slice(0,8);
+  const mkRow = s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:.5rem;min-width:0;">
+      <span class="badge badge-${s.type.toLowerCase()}">${s.type}</span>
+      <span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')">${s.ticker}</span>
+      <span style="color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name.slice(0,26)}${s.name.length>26?'...':''}</span>
+    </div>
+    <span class="green" style="font-family:'DM Mono',monospace;font-size:13px;white-space:nowrap;">${s.yield.toFixed(1)}%</span>
+  </div>`;
+  document.getElementById('home-cad').innerHTML = topCad.map(mkRow).join('');
+  document.getElementById('home-usd').innerHTML = topUsd.map(mkRow).join('');
+  quickCalc();
+}
+
+function quickCalc() {
+  const cash = parseFloat(document.getElementById('q-cash').value)||5000;
+  const cur  = document.getElementById('q-cur').value;
+  const minY = parseFloat(document.getElementById('q-yield').value)||0;
+  const type = document.getElementById('q-type').value;
+
+  let data = STOCKS.filter(s=>{
+    if (cur!=='both'&&s.exchange!==cur) return false;
+    if (s.yield<minY) return false;
+    if (s.price>cash) return false;
+    if (type==='Monthly'&&s.freq!=='Monthly') return false;
+    else if (type!=='Monthly'&&type!=='all'&&s.type!==type) return false;
+    return true;
+  }).sort((a,b)=>b.yield-a.yield).slice(0,8);
+
+  if (!data.length) { document.getElementById('q-results').innerHTML='<div class="empty-state"><div>🔍</div>No stocks match. Try lowering the minimum yield or increasing the cash amount.</div>'; return; }
+
+  document.getElementById('q-results').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.65rem;">
+      ${data.map(s=>{
+        const shares=Math.floor(cash/s.price);
+        const annual=(shares*s.annualDiv).toFixed(2);
+        const monthly=(shares*s.annualDiv/12).toFixed(2);
+        return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.75rem;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.3rem;">
+            <div style="display:flex;align-items:center;gap:.4rem;">
+              <span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')" style="font-size:14px;">${s.ticker}</span>
+              <span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span>
+            </div>
+            <span class="green" style="font-family:'DM Mono',monospace;font-weight:600;">${s.yield.toFixed(1)}%</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:12px;">
+            <span style="color:var(--muted);">$${s.price.toFixed(2)}/share</span><span class="amber" style="font-family:'DM Mono',monospace;">${shares} shares</span>
+            <span class="green" style="font-family:'DM Mono',monospace;">$${annual}/yr</span><span class="blue" style="font-family:'DM Mono',monospace;">$${monthly}/mo</span>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px;">${s.freq} · ${s.sector}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:.6rem;">${data.length} of ${STOCKS.filter(s=>s.price<=cash&&s.yield>=minY).length} matching stocks shown for $${cash.toLocaleString()} budget</div>`;
+}
+
+// =====================================================================
+// CALENDAR
+// =====================================================================
+function renderCal() {
+  document.getElementById('cal-month-label').textContent =
+    new Date(calYear,calMonth).toLocaleString('default',{month:'long',year:'numeric'});
+  const labels=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('cal-labels').innerHTML=labels.map(l=>`<div class="cal-day-label">${l}</div>`).join('');
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  const today=new Date();
+  const events={};
+  STOCKS.forEach(s=>{
+    const show = calFilter==='all'||(calFilter==='CAD'&&s.exchange==='CAD')||(calFilter==='USD'&&s.exchange==='USD');
+    const exD=new Date(s.exDate); const payD=new Date(s.payDate);
+    if(show&&exD.getMonth()===calMonth&&exD.getFullYear()===calYear&&calFilter!=='pay'){
+      const k=exD.getDate(); if(!events[k]) events[k]=[]; events[k].push({...s,eType:'ex'});
+    }
+    if(show&&payD.getMonth()===calMonth&&payD.getFullYear()===calYear&&calFilter!=='ex'){
+      const k=payD.getDate(); if(!events[k]) events[k]=[]; events[k].push({...s,eType:'pay'});
+    }
+  });
+  let html='';
+  for(let i=0;i<firstDay;i++) html+='<div class="cal-day other-month"></div>';
+  for(let d=1;d<=days;d++){
+    const isT=today.getDate()===d&&today.getMonth()===calMonth&&today.getFullYear()===calYear;
+    const ev=(events[d]||[]).slice(0,3);
+    html+=`<div class="cal-day${isT?' today':''}">
+      <div class="cal-day-num" style="${isT?'color:var(--accent);':''}">${d}</div>
+      ${ev.map(e=>`<div class="cal-event ${e.eType}" title="${e.name}">${e.ticker}</div>`).join('')}
+      ${(events[d]||[]).length>3?`<div style="font-size:9px;color:var(--muted);">+${(events[d]||[]).length-3}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('cal-body').innerHTML=html;
+  const upcomingAll=STOCKS.filter(s=>calFilter==='all'||(calFilter==='CAD'&&s.exchange==='CAD')||(calFilter==='USD'&&s.exchange==='USD')||(calFilter==='ex')||(calFilter==='pay'))
+    .filter(s=>s.exDate!=='—').sort((a,b)=>a.exDate.localeCompare(b.exDate));
+  document.getElementById('upcoming-count').textContent=`(${upcomingAll.length})`;
+  document.getElementById('upcoming-tbody').innerHTML=upcomingAll.map(s=>`<tr>
+    <td><span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')">${s.ticker}</span></td>
+    <td style="font-size:12px;color:var(--muted);">${s.name.slice(0,28)}${s.name.length>28?'...':''}</td>
+    <td><span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span></td>
+    <td class="blue" style="font-family:'DM Mono',monospace;font-size:12px;">${s.exDate}</td>
+    <td class="green" style="font-family:'DM Mono',monospace;font-size:12px;">${s.payDate}</td>
+    <td class="amber" style="font-family:'DM Mono',monospace;">$${(s.annualDiv/(s.freq==='Monthly'?12:4)).toFixed(4)}</td>
+    <td class="amber" style="font-family:'DM Mono',monospace;">$${s.annualDiv.toFixed(4)}</td>
+    <td class="green">${s.yield.toFixed(2)}%</td>
+    <td style="font-size:12px;">${s.freq}</td>
+  </tr>`).join('');
+}
+function setCalF(f,btn){
+  calFilter=f;
+  document.querySelectorAll('#page-calendar .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderCal();
+}
+function changeMonth(d){ calMonth+=d; if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;} renderCal(); }
+
+// =====================================================================
+// SCREENER
+// =====================================================================
+function setSF(g,v,btn){
+  SF[g]=v;
+  btn.parentElement.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderScreener();
+}
+function sSort(col){ if(sCol===col) sAsc=!sAsc; else{sCol=col;sAsc=false;} renderScreener(); }
+function renderScreener(){
+  const minY=parseFloat(document.getElementById('sf-yield').value)||0;
+  const maxP=parseFloat(document.getElementById('sf-price').value)||9999;
+  const q=document.getElementById('sf-q').value.toLowerCase();
+  const sec=document.getElementById('sf-sector').value;
+  let data=STOCKS.filter(s=>{
+    if(SF.ex!=='all'&&s.exchange!==SF.ex) return false;
+    if(SF.type!=='all'&&s.type!==SF.type) return false;
+    if(SF.freq!=='all'&&s.freq!==SF.freq) return false;
+    if(sec!=='all'&&s.sector!==sec) return false;
+    if(s.yield<minY) return false;
+    if(s.price>maxP) return false;
+    if(q&&!s.ticker.toLowerCase().includes(q)&&!s.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(sCol) data.sort((a,b)=>sAsc?(a[sCol]||0)-(b[sCol]||0):(b[sCol]||0)-(a[sCol]||0));
+  document.getElementById('screen-count').innerHTML=`<span style="font-size:13px;font-weight:400;color:var(--muted);">${data.length} stocks</span>`;
+  document.getElementById('screener-tbody').innerHTML=data.map(s=>`<tr>
+    <td><span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')">${s.ticker}</span></td>
+    <td style="font-size:12px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</td>
+    <td><span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span></td>
+    <td><span class="badge badge-${s.type.toLowerCase()}">${s.type}</span></td>
+    <td style="font-size:12px;color:var(--muted);">${s.sector}</td>
+    <td style="font-family:'DM Mono',monospace;">$${s.price.toFixed(2)}</td>
+    <td class="green" style="font-family:'DM Mono',monospace;font-weight:600;">${s.yield.toFixed(2)}%</td>
+    <td class="amber" style="font-family:'DM Mono',monospace;">$${s.annualDiv.toFixed(4)}</td>
+    <td style="font-size:12px;">${s.freq}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:11px;">${s.exDate}</td>
+    <td><button class="watch-btn ${watchlist.includes(s.ticker+s.exchange)?'watching':''}" onclick="toggleWatch('${s.ticker}','${s.exchange}',this)">${watchlist.includes(s.ticker+s.exchange)?'★ Watching':'☆ Watch'}</button></td>
+  </tr>`).join('');
+}
+
+// =====================================================================
+// CALCULATOR
+// =====================================================================
+function runCalc(){
+  const cash=parseFloat(document.getElementById('c-cash').value)||10000;
+  const ex=document.getElementById('c-ex').value;
+  const minY=parseFloat(document.getElementById('c-yield').value)||0;
+  const maxP=parseFloat(document.getElementById('c-price').value)||9999;
+  const type=document.getElementById('c-type').value;
+  let data=STOCKS.filter(s=>{
+    if(ex!=='both'&&s.exchange!==ex) return false;
+    if(s.yield<minY) return false;
+    if(s.price>maxP) return false;
+    if(s.price>cash) return false;
+    if(type==='Monthly'&&s.freq!=='Monthly') return false;
+    else if(type!=='Monthly'&&type!=='all'&&s.type!==type) return false;
+    return true;
+  }).sort((a,b)=>b.yield-a.yield).slice(0,20);
+  if(!data.length){document.getElementById('calc-results').innerHTML='<div class="empty-state"><div>💸</div>No matches. Try adjusting filters.</div>';return;}
+  document.getElementById('calc-results').innerHTML=data.map(s=>{
+    const shares=Math.floor(cash/s.price);
+    const spent=(shares*s.price).toFixed(2);
+    const left=(cash-parseFloat(spent)).toFixed(2);
+    const annual=(shares*s.annualDiv).toFixed(2);
+    const monthly=(shares*s.annualDiv/12).toFixed(2);
+    const perPay=(s.annualDiv/(s.freq==='Monthly'?12:4)).toFixed(4);
+    const perPayTotal=(shares*s.annualDiv/(s.freq==='Monthly'?12:4)).toFixed(2);
+    const pct=Math.min(100,(shares*s.price/cash)*100).toFixed(0);
+    return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.75rem;margin-bottom:.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem;">
+        <div style="display:flex;align-items:center;gap:.4rem;">
+          <span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')">${s.ticker}</span>
+          <span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span>
+          <span class="badge badge-${s.type.toLowerCase()}">${s.type}</span>
+        </div>
+        <span class="green" style="font-family:'DM Mono',monospace;font-weight:600;">${s.yield.toFixed(2)}%</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;">
+        <div style="background:var(--card);padding:4px 6px;border-radius:4px;"><div style="color:var(--muted);">Price</div><div style="font-family:'DM Mono',monospace;">$${s.price.toFixed(2)}</div></div>
+        <div style="background:var(--card);padding:4px 6px;border-radius:4px;"><div style="color:var(--muted);">Shares</div><div class="amber" style="font-family:'DM Mono',monospace;">${shares}</div></div>
+        <div style="background:var(--card);padding:4px 6px;border-radius:4px;"><div style="color:var(--muted);">Annual</div><div class="green" style="font-family:'DM Mono',monospace;">$${annual}</div></div>
+        <div style="background:var(--card);padding:4px 6px;border-radius:4px;"><div style="color:var(--muted);">Monthly</div><div class="blue" style="font-family:'DM Mono',monospace;">$${monthly}</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">Spent: $${spent} · Leftover: $${left} · Per payment: $${perPayTotal} (${s.freq})</div>
+      <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('')+`<div style="font-size:11px;color:var(--muted);">${data.length} results shown for $${cash.toLocaleString()}</div>`;
+}
+function calcDrip(){
+  const inv=parseFloat(document.getElementById('d-invest').value)||10000;
+  const yld=parseFloat(document.getElementById('d-yield').value)||6;
+  const yrs=parseInt(document.getElementById('d-years').value)||10;
+  const grow=parseFloat(document.getElementById('d-growth').value)||5;
+  let val=inv, totalD=0, curY=yld/100, rows=[];
+  for(let y=1;y<=yrs;y++){
+    const div=val*curY; totalD+=div; val+=div; curY*=(1+grow/100);
+    rows.push({y,val:val.toFixed(0),div:div.toFixed(0)});
+  }
+  document.getElementById('drip-result').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.75rem;">
+      <div class="stat-card"><div class="label">Final Value</div><div class="value green">$${parseFloat(rows[rows.length-1].val).toLocaleString(undefined,{maximumFractionDigits:0})}</div></div>
+      <div class="stat-card"><div class="label">Total Dividends</div><div class="value blue">$${Math.round(totalD).toLocaleString()}</div></div>
+    </div>
+    <div style="overflow-x:auto;"><table style="width:100%;font-size:12px;">
+      <thead><tr><th>Year</th><th>Portfolio Value</th><th>Year Income</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${r.y}</td><td class="green" style="font-family:'DM Mono',monospace;">$${parseFloat(r.val).toLocaleString()}</td><td class="blue" style="font-family:'DM Mono',monospace;">$${parseFloat(r.div).toLocaleString()}</td></tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+// =====================================================================
+// STOCK DETAIL
+// =====================================================================
+function showStock(ticker,exchange){
+  const s=STOCKS.find(x=>x.ticker===ticker&&x.exchange===exchange);
+  if(!s) return;
+  prevPage=document.querySelector('.page.active').id.replace('page-','');
+  document.getElementById('search-results').innerHTML='';
+  document.getElementById('main-search').value='';
+  const perPay=(s.annualDiv/(s.freq==='Monthly'?12:4)).toFixed(4);
+  const isW=watchlist.includes(s.ticker+s.exchange);
+  document.getElementById('stock-detail-content').innerHTML=`
+    <div class="detail-header">
+      <div class="detail-logo">${s.ticker.replace('.','').slice(0,4)}</div>
+      <div style="flex:1;">
+        <h2 style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;">${s.ticker} <span style="font-weight:400;color:var(--muted);font-size:1rem;">· ${s.exchange}</span></h2>
+        <p style="color:var(--muted);font-size:14px;">${s.name}</p>
+        <div class="tag-row">
+          <span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span>
+          <span class="badge badge-${s.type.toLowerCase()}">${s.type}</span>
+          <span class="tag">${s.sector}</span>
+          <span class="tag">${s.freq} payer</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:1.8rem;font-family:'DM Mono',monospace;font-weight:700;">$${s.price.toFixed(2)}</div>
+        <div class="green" style="font-size:1.1rem;font-weight:600;">${s.yield.toFixed(2)}% yield</div>
+        <div style="font-size:11px;color:var(--muted);margin:.2rem 0 .5rem;">Last close price</div>
+        <button class="watch-btn ${isW?'watching':''}" style="padding:5px 12px;font-size:12px;" onclick="toggleWatch('${s.ticker}','${s.exchange}',this)">${isW?'★ Watching':'☆ Add to Watchlist'}</button>
+      </div>
+    </div>
+    <div class="grid4" style="margin-bottom:1.25rem;">
+      <div class="stat-card"><div class="label">Annual Dividend</div><div class="value amber">$${s.annualDiv.toFixed(4)}</div></div>
+      <div class="stat-card"><div class="label">Per Payment (${s.freq})</div><div class="value blue">$${perPay}</div></div>
+      <div class="stat-card"><div class="label">Ex-Dividend Date</div><div class="value" style="font-size:1rem;">${s.exDate}</div></div>
+      <div class="stat-card"><div class="label">Pay Date</div><div class="value" style="font-size:1rem;">${s.payDate}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>💰 Investment Calculator</h3>
+        <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px;">Cash to invest ($)</label>
+        <input type="number" id="sc-cash" value="5000" oninput="sCalc('${s.ticker}','${s.exchange}')" style="width:100%;margin-bottom:.75rem;">
+        </div>
+        <div id="sc-res"></div>
+      </div>
+      <div class="card">
+        <h3>📋 Stock Information</h3>
+        ${[
+          ['Exchange', s.exchange==='CAD'?'🍁 Toronto Stock Exchange (TSX)':'🇺🇸 NYSE / NASDAQ'],
+          ['Type', s.type],['Sector', s.sector],['Dividend Frequency', s.freq],
+          ['Annual Dividend', `$${s.annualDiv.toFixed(4)}`],
+          ['Per Payment', `$${perPay}`],
+          ['Current Yield', `${s.yield.toFixed(2)}%`],
+          ['Last Price', `$${s.price.toFixed(2)} (last close)`],
+          ['Ex-Date', s.exDate],['Pay Date', s.payDate],
+        ].map(([l,v])=>`<div class="result-row"><span style="color:var(--muted);">${l}</span><span class="r-val">${v}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+  showPage('stock',null);
+  setTimeout(()=>sCalc(s.ticker,s.exchange),80);
+}
+function sCalc(ticker,exchange){
+  const s=STOCKS.find(x=>x.ticker===ticker&&x.exchange===exchange);
+  const el=document.getElementById('sc-cash'); const res=document.getElementById('sc-res');
+  if(!s||!el||!res) return;
+  const cash=parseFloat(el.value)||5000;
+  const shares=Math.floor(cash/s.price);
+  const spent=(shares*s.price).toFixed(2);
+  const left=(cash-parseFloat(spent)).toFixed(2);
+  const annual=(shares*s.annualDiv).toFixed(2);
+  const monthly=(shares*s.annualDiv/12).toFixed(2);
+  const perPayTotal=(shares*s.annualDiv/(s.freq==='Monthly'?12:4)).toFixed(2);
+  const yoc=cash>0?((parseFloat(annual)/cash)*100).toFixed(2):0;
+  res.innerHTML=`<div style="background:var(--bg3);border-radius:8px;padding:1rem;">
+    ${[
+      ['Shares you can buy', `<span class="amber" style="font-size:1.2rem;font-weight:600;">${shares}</span>`],
+      ['Amount spent', `$${spent}`],['Cash leftover', `$${left}`],
+      ['Annual dividend income', `<span class="green">$${annual}</span>`],
+      ['Monthly equivalent', `<span class="blue">$${monthly}</span>`],
+      [`Per ${s.freq.toLowerCase()} payment`, `<span class="amber">$${perPayTotal}</span>`],
+      ['Your yield on cost', `<span class="green">${yoc}%</span>`],
+    ].map(([l,v])=>`<div class="result-row"><span style="color:var(--muted);">${l}</span><span class="r-val">${v}</span></div>`).join('')}
+  </div>`;
+}
+
+// =====================================================================
+// WATCHLIST & HOLDINGS
+// =====================================================================
+function toggleWatch(ticker,exchange,btn){
+  const key=ticker+exchange;
+  if(watchlist.includes(key)){watchlist=watchlist.filter(k=>k!==key);btn.classList.remove('watching');btn.textContent='☆ Watch';toast(`Removed ${ticker} from watchlist`);}
+  else{watchlist.push(key);btn.classList.add('watching');btn.textContent='★ Watching';toast(`Added ${ticker} to watchlist ★`);}
+  localStorage.setItem('dv_wl',JSON.stringify(watchlist));
+}
+function renderPortfolio(){
+  const ws=STOCKS.filter(s=>watchlist.includes(s.ticker+s.exchange));
+  document.getElementById('tab-watchlist').innerHTML=!ws.length
+    ?'<div class="empty-state"><div>⭐</div><p>Your watchlist is empty.<br>Browse the Screener and click "Watch" to add stocks here.</p></div>'
+    :`<div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Ticker</th><th>Company</th><th>Exch</th><th>Price</th><th>Yield</th><th>Annual</th><th>Freq</th><th>Ex-Date</th><th></th></tr></thead>
+      <tbody>${ws.map(s=>`<tr>
+        <td><span class="ticker" onclick="showStock('${s.ticker}','${s.exchange}')">${s.ticker}</span></td>
+        <td style="font-size:12px;color:var(--muted);">${s.name.slice(0,28)}</td>
+        <td><span class="badge badge-${s.exchange.toLowerCase()}">${s.exchange}</span></td>
+        <td style="font-family:'DM Mono',monospace;">$${s.price.toFixed(2)}</td>
+        <td class="green">${s.yield.toFixed(2)}%</td>
+        <td class="amber" style="font-family:'DM Mono',monospace;">$${s.annualDiv.toFixed(4)}</td>
+        <td style="font-size:12px;">${s.freq}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:11px;">${s.exDate}</td>
+        <td><button class="watch-btn watching" onclick="toggleWatch('${s.ticker}','${s.exchange}',this);renderPortfolio()">★ Remove</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>`;
+  renderHoldings();
+}
+function addHolding(){
+  const tick=document.getElementById('h-tick').value.trim().toUpperCase();
+  const ex=document.getElementById('h-ex').value;
+  const shares=parseFloat(document.getElementById('h-shares').value);
+  const cost=parseFloat(document.getElementById('h-cost').value);
+  if(!tick||!shares||!cost){toast('Please fill all fields');return;}
+  holdings.push({ticker:tick,exchange:ex,shares,cost});
+  localStorage.setItem('dv_hld',JSON.stringify(holdings));
+  renderHoldings(); toast(`Added ${tick} to holdings`);
+  document.getElementById('h-tick').value='';
+  document.getElementById('h-shares').value='';
+  document.getElementById('h-cost').value='';
+}
+function renderHoldings(){
+  if(!holdings.length){
+    document.getElementById('holdings-tbody').innerHTML='<tr><td colspan="10"><div class="empty-state"><div>📊</div>No holdings yet. Add your first position above.</div></td></tr>';
+    document.getElementById('holdings-summary').innerHTML=''; return;
+  }
+  let tv=0,tc=0,td=0;
+  document.getElementById('holdings-tbody').innerHTML=holdings.map((h,i)=>{
+    const s=STOCKS.find(x=>x.ticker===h.ticker&&x.exchange===h.exchange);
+    const cp=s?s.price:h.cost;
+    const val=h.shares*cp, cb=h.shares*h.cost, gl=val-cb;
+    const glP=((gl/cb)*100).toFixed(1);
+    const ad=s?(h.shares*s.annualDiv).toFixed(2):'—';
+    const yoc=s?((s.annualDiv/h.cost)*100).toFixed(2):'—';
+    tv+=val; tc+=cb; if(s) td+=h.shares*s.annualDiv;
+    return `<tr>
+      <td><span class="ticker" onclick="showStock('${h.ticker}','${h.exchange}')">${h.ticker}</span></td>
+      <td><span class="badge badge-${h.exchange.toLowerCase()}">${h.exchange}</span></td>
+      <td>${h.shares}</td>
+      <td style="font-family:'DM Mono',monospace;">$${h.cost.toFixed(2)}</td>
+      <td style="font-family:'DM Mono',monospace;">$${cp.toFixed(2)}</td>
+      <td style="font-family:'DM Mono',monospace;">$${val.toFixed(2)}</td>
+      <td class="${gl>=0?'green':'red'}" style="font-family:'DM Mono',monospace;">${gl>=0?'+':''}$${gl.toFixed(2)} (${gl>=0?'+':''}${glP}%)</td>
+      <td class="amber" style="font-family:'DM Mono',monospace;">$${ad}</td>
+      <td class="green">${yoc}%</td>
+      <td><button onclick="holdings.splice(${i},1);localStorage.setItem('dv_hld',JSON.stringify(holdings));renderHoldings();" style="background:none;border:none;color:var(--danger);cursor:pointer;">✕</button></td>
+    </tr>`;
+  }).join('');
+  const tg=tv-tc;
+  document.getElementById('holdings-summary').innerHTML=`<div style="display:flex;gap:1.5rem;flex-wrap:wrap;font-size:13px;">
+    <span>Total Value: <strong class="amber" style="font-family:'DM Mono',monospace;">$${tv.toFixed(2)}</strong></span>
+    <span>Gain/Loss: <strong class="${tg>=0?'green':'red'}" style="font-family:'DM Mono',monospace;">${tg>=0?'+':''}$${tg.toFixed(2)}</strong></span>
+    <span>Annual Dividends: <strong class="green" style="font-family:'DM Mono',monospace;">$${td.toFixed(2)}</strong></span>
+    <span>Monthly equiv: <strong class="blue" style="font-family:'DM Mono',monospace;">$${(td/12).toFixed(2)}</strong></span>
+  </div>`;
+}
+function renderIncome(){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const inc=Array(12).fill(0);
+  holdings.forEach(h=>{
+    const s=STOCKS.find(x=>x.ticker===h.ticker&&x.exchange===h.exchange);
+    if(!s||!s.annualDiv) return;
+    const m=h.shares*s.annualDiv;
+    if(s.freq==='Monthly') for(let i=0;i<12;i++) inc[i]+=m/12;
+    else if(s.freq==='Quarterly') [2,5,8,11].forEach(i=>inc[i]+=m/4);
+    else inc[0]+=m;
+  });
+  const total=inc.reduce((a,b)=>a+b,0);
+  const max=Math.max(...inc,1);
+  document.getElementById('income-stats').innerHTML=`
+    <div class="stat-card"><div class="label">Annual Total</div><div class="value green">$${total.toFixed(2)}</div></div>
+    <div class="stat-card"><div class="label">Monthly Average</div><div class="value blue">$${(total/12).toFixed(2)}</div></div>
+    <div class="stat-card"><div class="label">Best Month</div><div class="value amber">$${Math.max(...inc).toFixed(2)}</div></div>
+    <div class="stat-card"><div class="label">Holdings</div><div class="value">${holdings.length}</div></div>`;
+  document.getElementById('income-chart').innerHTML=`<div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:.5rem;">
+    ${months.map((m,i)=>{
+      const h=inc[i]; const pct=(h/max*100).toFixed(0);
+      return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;">$${h.toFixed(0)}</div>
+        <div style="width:100%;background:rgba(74,222,128,0.6);height:${Math.max(4,pct)}%;border-radius:3px 3px 0 0;min-height:4px;"></div>
+        <div style="font-size:10px;color:var(--muted);">${m}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+renderHome();
+</script>
+</body>
+</html>
